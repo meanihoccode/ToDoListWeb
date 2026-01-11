@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>To-Do List App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -69,88 +72,252 @@
                     <h1>📝 To-Do List</h1>
                     <span id="welcome-text" class="welcome-text"></span>
                 </div>
-                <button class="btn btn-logout" onclick="handleLogout()">
-                    <span>🚪</span> Đăng xuất
-                </button>
+                <div class="header-right">
+                    <button class="btn btn-dashboard" onclick="toggleDashboard()">
+                        <span>📊</span> Dashboard
+                    </button>
+                    <button class="btn btn-logout" onclick="handleLogout()">
+                        <span>🚪</span> Đăng xuất
+                    </button>
+                </div>
             </header>
 
-            <!-- Search Bar -->
-            <div class="search-bar">
-                <input type="text" id="search-input" placeholder="🔍 Tìm kiếm công việc..." onkeyup="handleSearch(event)">
-            </div>
+            <!-- Dashboard Section -->
+            <div id="dashboard-section" class="dashboard-section hidden">
+                <div class="dashboard-header">
+                    <h2>📊 Thống kê tổng quan</h2>
+                    <button class="btn btn-secondary btn-sm" onclick="toggleDashboard()">← Quay lại</button>
+                </div>
 
-            <!-- Add Todo Form -->
-            <div class="add-todo-form">
-                <form onsubmit="handleAddTodo(event)">
-                    <div class="add-todo-row">
-                        <input type="text" id="todo-input" placeholder="Thêm công việc mới..." required maxlength="255">
-                        <button type="submit" class="btn btn-add">
-                            <span>➕</span> Thêm
-                        </button>
+                <!-- Overview Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card stat-total">
+                        <div class="stat-icon">📋</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-total">0</span>
+                            <span class="stat-label">Tổng công việc</span>
+                        </div>
                     </div>
-                    <div class="add-todo-options">
-                        <select id="todo-priority" class="select-priority">
-                            <option value="LOW">🟢 Thấp</option>
-                            <option value="MEDIUM" selected>🟡 Trung bình</option>
-                            <option value="HIGH">🔴 Cao</option>
-                        </select>
-                        <input type="date" id="todo-due-date" class="input-date">
-                        <select id="todo-category" class="select-category">
-                            <option value="">📁 Không có danh mục</option>
-                        </select>
-                        <button type="button" class="btn btn-category-manage" onclick="openCategoryModal()">⚙️</button>
+                    <div class="stat-card stat-completed">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-completed">0</span>
+                            <span class="stat-label">Hoàn thành</span>
+                        </div>
                     </div>
-                </form>
+                    <div class="stat-card stat-active">
+                        <div class="stat-icon">⏳</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-active">0</span>
+                            <span class="stat-label">Đang làm</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-overdue">
+                        <div class="stat-icon">⚠️</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-overdue">0</span>
+                            <span class="stat-label">Quá hạn</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Completion Rate & Streak -->
+                <div class="stats-row">
+                    <div class="stat-box completion-box">
+                        <h3>📈 Tỷ lệ hoàn thành</h3>
+                        <div class="completion-rate">
+                            <div class="rate-circle">
+                                <svg viewBox="0 0 100 100">
+                                    <circle class="rate-bg" cx="50" cy="50" r="45"></circle>
+                                    <circle class="rate-progress" id="completion-circle" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
+                                </svg>
+                                <span class="rate-text" id="stat-completion-rate">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-box streak-box">
+                        <h3>🔥 Streak</h3>
+                        <div class="streak-info">
+                            <div class="streak-current">
+                                <span class="streak-value" id="stat-current-streak">0</span>
+                                <span class="streak-label">ngày liên tiếp</span>
+                            </div>
+                            <div class="streak-best">
+                                <span>Kỷ lục: <strong id="stat-longest-streak">0</strong> ngày</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-box today-box">
+                        <h3>📅 Hôm nay</h3>
+                        <div class="today-stats">
+                            <div class="today-item">
+                                <span class="today-value" id="stat-today-created">0</span>
+                                <span class="today-label">Tạo mới</span>
+                            </div>
+                            <div class="today-item">
+                                <span class="today-value" id="stat-today-completed">0</span>
+                                <span class="today-label">Hoàn thành</span>
+                            </div>
+                            <div class="today-item">
+                                <span class="today-value" id="stat-today-total">0</span>
+                                <span class="today-label">Cần làm</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="stats-row">
+                    <!-- Daily Chart -->
+                    <div class="stat-box chart-box">
+                        <h3>📆 7 ngày gần đây</h3>
+                        <div class="chart-container" id="daily-chart">
+                            <!-- Chart will be rendered here -->
+                        </div>
+                    </div>
+
+                    <!-- Priority Stats -->
+                    <div class="stat-box priority-box">
+                        <h3>🎯 Theo độ ưu tiên</h3>
+                        <div class="priority-stats" id="priority-stats">
+                            <!-- Priority stats will be rendered here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category Stats -->
+                <div class="stat-box category-stats-box">
+                    <h3>📁 Theo danh mục</h3>
+                    <div class="category-stats" id="category-stats">
+                        <!-- Category stats will be rendered here -->
+                    </div>
+                </div>
+
+                <!-- Weekly & Monthly Stats -->
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <h3>📅 Tuần này</h3>
+                        <div class="period-stats">
+                            <p><span id="stat-week-range"></span></p>
+                            <div class="period-numbers">
+                                <div class="period-item">
+                                    <span class="period-value" id="stat-week-created">0</span>
+                                    <span class="period-label">Tạo mới</span>
+                                </div>
+                                <div class="period-item">
+                                    <span class="period-value" id="stat-week-completed">0</span>
+                                    <span class="period-label">Hoàn thành</span>
+                                </div>
+                                <div class="period-item">
+                                    <span class="period-value" id="stat-week-avg">0</span>
+                                    <span class="period-label">TB/ngày</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-box">
+                        <h3>📅 Tháng này</h3>
+                        <div class="period-stats">
+                            <p><span id="stat-month-name"></span></p>
+                            <div class="period-numbers">
+                                <div class="period-item">
+                                    <span class="period-value" id="stat-month-created">0</span>
+                                    <span class="period-label">Tạo mới</span>
+                                </div>
+                                <div class="period-item">
+                                    <span class="period-value" id="stat-month-completed">0</span>
+                                    <span class="period-label">Hoàn thành</span>
+                                </div>
+                                <div class="period-item">
+                                    <span class="period-value" id="stat-month-rate">0%</span>
+                                    <span class="period-label">Tỷ lệ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <!-- Filter Buttons -->
-            <div class="filter-buttons">
-                <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">
-                    Tất cả
-                </button>
-                <button class="filter-btn" data-filter="active" onclick="setFilter('active')">
-                    Chưa hoàn thành
-                </button>
-                <button class="filter-btn" data-filter="completed" onclick="setFilter('completed')">
-                    Đã hoàn thành
-                </button>
-                <button class="filter-btn" data-filter="today" onclick="setFilter('today')">
-                    Hôm nay
-                </button>
-                <button class="filter-btn" data-filter="overdue" onclick="setFilter('overdue')">
-                    Quá hạn
-                </button>
-                <button class="filter-btn" data-filter="upcoming" onclick="setFilter('upcoming')">
-                    Sắp tới
-                </button>
-            </div>
+            <!-- Main Todo Section -->
+            <div id="todo-main-section">
+                <!-- Search Bar -->
+                <div class="search-bar">
+                    <input type="text" id="search-input" placeholder="🔍 Tìm kiếm công việc..." onkeyup="handleSearch(event)">
+                </div>
 
-            <!-- Category Filter -->
-            <div class="category-filter" id="category-filter">
-                <!-- Categories will be rendered here -->
-            </div>
+                <!-- Add Todo Form -->
+                <div class="add-todo-form">
+                    <form onsubmit="handleAddTodo(event)">
+                        <div class="add-todo-row">
+                            <input type="text" id="todo-input" placeholder="Thêm công việc mới..." required maxlength="255">
+                            <button type="submit" class="btn btn-add">
+                                <span>➕</span> Thêm
+                            </button>
+                        </div>
+                        <div class="add-todo-options">
+                            <select id="todo-priority" class="select-priority">
+                                <option value="LOW">🟢 Thấp</option>
+                                <option value="MEDIUM" selected>🟡 Trung bình</option>
+                                <option value="HIGH">🔴 Cao</option>
+                            </select>
+                            <input type="date" id="todo-due-date" class="input-date">
+                            <select id="todo-category" class="select-category">
+                                <option value="">📁 Không có danh mục</option>
+                            </select>
+                            <button type="button" class="btn btn-category-manage" onclick="openCategoryModal()">⚙️</button>
+                        </div>
+                    </form>
+                </div>
 
-            <!-- Todo Stats -->
-            <div class="todo-stats">
-                <span id="todo-count">0 công việc</span>
-            </div>
+                <!-- Filter Buttons -->
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">
+                        Tất cả
+                    </button>
+                    <button class="filter-btn" data-filter="active" onclick="setFilter('active')">
+                        Chưa hoàn thành
+                    </button>
+                    <button class="filter-btn" data-filter="completed" onclick="setFilter('completed')">
+                        Đã hoàn thành
+                    </button>
+                    <button class="filter-btn" data-filter="today" onclick="setFilter('today')">
+                        Hôm nay
+                    </button>
+                    <button class="filter-btn" data-filter="overdue" onclick="setFilter('overdue')">
+                        Quá hạn
+                    </button>
+                    <button class="filter-btn" data-filter="upcoming" onclick="setFilter('upcoming')">
+                        Sắp tới
+                    </button>
+                </div>
 
-            <!-- Todo List -->
-            <ul id="todo-list" class="todo-list">
-                <!-- Todo items will be rendered here -->
-            </ul>
+                <!-- Category Filter -->
+                <div class="category-filter" id="category-filter">
+                    <!-- Categories will be rendered here -->
+                </div>
 
-            <!-- Empty State -->
-            <div id="empty-state" class="empty-state hidden">
-                <span class="empty-icon">📋</span>
-                <p>Chưa có công việc nào</p>
-                <small>Thêm công việc mới để bắt đầu!</small>
-            </div>
+                <!-- Todo Stats -->
+                <div class="todo-stats">
+                    <span id="todo-count">0 công việc</span>
+                </div>
 
-            <!-- Loading State -->
-            <div id="loading" class="loading hidden">
-                <div class="spinner"></div>
-                <p>Đang tải...</p>
+                <!-- Todo List -->
+                <ul id="todo-list" class="todo-list">
+                    <!-- Todo items will be rendered here -->
+                </ul>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state hidden">
+                    <span class="empty-icon">📋</span>
+                    <p>Chưa có công việc nào</p>
+                    <small>Thêm công việc mới để bắt đầu!</small>
+                </div>
+
+                <!-- Loading State -->
+                <div id="loading" class="loading hidden">
+                    <div class="spinner"></div>
+                    <p>Đang tải...</p>
+                </div>
             </div>
         </div>
     </div>

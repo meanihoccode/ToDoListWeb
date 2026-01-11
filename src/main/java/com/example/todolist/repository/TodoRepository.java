@@ -57,5 +57,50 @@ public interface TodoRepository extends JpaRepository<Todo, Long> {
     // Đếm số todo theo trạng thái
     long countByUserAndCompletedFalse(User user);
     long countByUserAndCompletedTrue(User user);
+
+    // ==========================================
+    // Statistics Queries
+    // ==========================================
+
+    // Đếm tổng số todo của user
+    long countByUser(User user);
+
+    // Đếm theo priority
+    long countByUserAndPriority(User user, Priority priority);
+    long countByUserAndPriorityAndCompletedTrue(User user, Priority priority);
+
+    // Đếm theo category
+    long countByUserAndCategory(User user, Category category);
+    long countByUserAndCategoryAndCompletedTrue(User user, Category category);
+
+    // Đếm todo quá hạn
+    @Query("SELECT COUNT(t) FROM Todo t WHERE t.user = :user AND t.completed = false AND t.dueDate < :today")
+    long countOverdueTodos(@Param("user") User user, @Param("today") LocalDate today);
+
+    // Đếm todo có due date hôm nay
+    long countByUserAndDueDate(User user, LocalDate dueDate);
+    long countByUserAndDueDateAndCompletedTrue(User user, LocalDate dueDate);
+
+    // Đếm todo được tạo trong khoảng thời gian
+    @Query("SELECT COUNT(t) FROM Todo t WHERE t.user = :user AND t.createdAt >= :startDateTime AND t.createdAt < :endDateTime")
+    long countCreatedBetween(@Param("user") User user,
+                             @Param("startDateTime") java.time.LocalDateTime startDateTime,
+                             @Param("endDateTime") java.time.LocalDateTime endDateTime);
+
+    // Đếm todo hoàn thành trong khoảng thời gian
+    @Query("SELECT COUNT(t) FROM Todo t WHERE t.user = :user AND t.completed = true AND t.updatedAt >= :startDateTime AND t.updatedAt < :endDateTime")
+    long countCompletedBetween(@Param("user") User user,
+                               @Param("startDateTime") java.time.LocalDateTime startDateTime,
+                               @Param("endDateTime") java.time.LocalDateTime endDateTime);
+
+    // Lấy danh sách todo hoàn thành trong khoảng thời gian (để tính streak)
+    @Query("SELECT t FROM Todo t WHERE t.user = :user AND t.completed = true AND t.updatedAt >= :startDateTime ORDER BY t.updatedAt DESC")
+    List<Todo> findCompletedAfter(@Param("user") User user, @Param("startDateTime") java.time.LocalDateTime startDateTime);
+
+    // Lấy danh sách todo được tạo hôm nay
+    @Query("SELECT COUNT(t) FROM Todo t WHERE t.user = :user AND t.createdAt >= :startOfDay AND t.createdAt < :endOfDay")
+    long countTodayCreated(@Param("user") User user,
+                           @Param("startOfDay") java.time.LocalDateTime startOfDay,
+                           @Param("endOfDay") java.time.LocalDateTime endOfDay);
 }
 

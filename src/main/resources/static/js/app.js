@@ -11,6 +11,7 @@ let currentFilter = 'all';
 let currentCategoryFilter = null;
 let categories = [];
 let searchTimeout = null;
+let isDashboardVisible = false;
 
 // ==========================================
 // Token Management
@@ -761,6 +762,208 @@ function handleSearch(event) {
             renderTodos(todos);
         }
     }, 300);
+}
+
+// ==========================================
+// Dashboard / Statistics
+// ==========================================
+
+/**
+ * Toggle hiển thị Dashboard
+ */
+function toggleDashboard() {
+    isDashboardVisible = !isDashboardVisible;
+    const dashboardSection = document.getElementById('dashboard-section');
+    const todoMainSection = document.getElementById('todo-main-section');
+
+    if (isDashboardVisible) {
+        dashboardSection.classList.remove('hidden');
+        todoMainSection.classList.add('hidden');
+        loadStatistics();
+    } else {
+        dashboardSection.classList.add('hidden');
+        todoMainSection.classList.remove('hidden');
+    }
+}
+
+/**
+ * Tải thống kê từ API
+ */
+async function loadStatistics() {
+    const response = await apiRequest('/statistics');
+
+    if (response && response.ok) {
+        const stats = await response.json();
+        renderStatistics(stats);
+    } else {
+        showToast('Không thể tải thống kê!', 'error');
+    }
+}
+
+/**
+ * Render thống kê lên Dashboard
+ */
+function renderStatistics(stats) {
+    // Overview stats
+    document.getElementById('stat-total').textContent = stats.totalTodos || 0;
+    document.getElementById('stat-completed').textContent = stats.completedTodos || 0;
+    document.getElementById('stat-active').textContent = stats.activeTodos || 0;
+    document.getElementById('stat-overdue').textContent = stats.overdueTodos || 0;
+
+    // Completion rate
+    const completionRate = stats.completionRate || 0;
+    document.getElementById('stat-completion-rate').textContent = `${completionRate}%`;
+
+    // Update circle progress
+    const circle = document.getElementById('completion-circle');
+    if (circle) {
+        const circumference = 283; // 2 * PI * 45
+        const offset = circumference - (completionRate / 100) * circumference;
+        circle.style.strokeDashoffset = offset;
+    }
+
+    // Streak
+    document.getElementById('stat-current-streak').textContent = stats.currentStreak || 0;
+    document.getElementById('stat-longest-streak').textContent = stats.longestStreak || 0;
+
+    // Today stats
+    document.getElementById('stat-today-created').textContent = stats.todayCreated || 0;
+    document.getElementById('stat-today-completed').textContent = stats.todayCompleted || 0;
+    document.getElementById('stat-today-total').textContent = stats.todayTotal || 0;
+
+    // Daily chart
+    renderDailyChart(stats.dailyStats || []);
+
+    // Priority stats
+    renderPriorityStats(stats.todosByPriority || {}, stats.completedByPriority || {});
+
+    // Category stats
+    renderCategoryStats(stats.todosByCategory || []);
+
+    // Weekly stats
+    if (stats.weeklyStats) {
+        document.getElementById('stat-week-range').textContent =
+            `${stats.weeklyStats.weekStart} - ${stats.weeklyStats.weekEnd}`;
+        document.getElementById('stat-week-created').textContent = stats.weeklyStats.totalCreated || 0;
+        document.getElementById('stat-week-completed').textContent = stats.weeklyStats.totalCompleted || 0;
+        document.getElementById('stat-week-avg').textContent = stats.weeklyStats.avgPerDay || 0;
+    }
+
+    // Monthly stats
+    if (stats.monthlyStats) {
+        document.getElementById('stat-month-name').textContent = stats.monthlyStats.monthName || '';
+        document.getElementById('stat-month-created').textContent = stats.monthlyStats.totalCreated || 0;
+        document.getElementById('stat-month-completed').textContent = stats.monthlyStats.totalCompleted || 0;
+        document.getElementById('stat-month-rate').textContent = `${stats.monthlyStats.completionRate || 0}%`;
+    }
+}
+
+/**
+ * Render biểu đồ 7 ngày gần đây
+ */
+function renderDailyChart(dailyStats) {
+    const container = document.getElementById('daily-chart');
+    if (!container || dailyStats.length === 0) {
+        if (container) {
+            container.innerHTML = '<div class="empty-stats">Chưa có dữ liệu</div>';
+        }
+        return;
+    }
+
+    // Find max value for scaling
+    const maxValue = Math.max(
+        ...dailyStats.map(d => Math.max(d.created || 0, d.completed || 0)),
+        1
+    );
+
+    const barsHtml = dailyStats.map(day => {
+        const createdHeight = ((day.created || 0) / maxValue) * 130;
+        const completedHeight = ((day.completed || 0) / maxValue) * 130;
+
+        return `
+            <div class="chart-bar-group">
+                <div class="chart-bars">
+                    <div class="chart-bar created" style="height: ${createdHeight}px" title="Tạo: ${day.created || 0}"></div>
+                    <div class="chart-bar completed" style="height: ${completedHeight}px" title="Xong: ${day.completed || 0}"></div>
+                </div>
+                <span class="chart-day">${day.dayOfWeek}</span>
+            </div>
+        `;
+    }).join('');
+
+    container.innerHTML = barsHtml + `
+        <div class="chart-legend">
+            <div class="legend-item">
+                <span class="legend-color created"></span>
+                <span>Tạo mới</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color completed"></span>
+                <span>Hoàn thành</span>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Render thống kê theo Priority
+ */
+function renderPriorityStats(todosByPriority, completedByPriority) {
+    const container = document.getElementById('priority-stats');
+    if (!container) return;
+
+    const priorities = [
+        { key: 'HIGH', name: 'Cao', icon: '🔴', class: 'high' },
+        { key: 'MEDIUM', name: 'Trung bình', icon: '🟡', class: 'medium' },
+        { key: 'LOW', name: 'Thấp', icon: '🟢', class: 'low' }
+    ];
+
+    const total = Object.values(todosByPriority).reduce((a, b) => a + b, 0) || 1;
+
+    container.innerHTML = priorities.map(p => {
+        const count = todosByPriority[p.key] || 0;
+        const completed = completedByPriority[p.key] || 0;
+        const percentage = (count / total) * 100;
+
+        return `
+            <div class="priority-item">
+                <span class="priority-icon">${p.icon}</span>
+                <div class="priority-info">
+                    <div class="priority-name">${p.name}</div>
+                    <div class="priority-bar-container">
+                        <div class="priority-bar ${p.class}" style="width: ${percentage}%"></div>
+                    </div>
+                </div>
+                <span class="priority-count">${completed}/${count}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+/**
+ * Render thống kê theo Category
+ */
+function renderCategoryStats(categoryStats) {
+    const container = document.getElementById('category-stats');
+    if (!container) return;
+
+    if (categoryStats.length === 0) {
+        container.innerHTML = '<div class="empty-stats">Chưa có danh mục nào</div>';
+        return;
+    }
+
+    container.innerHTML = categoryStats.map(cat => `
+        <div class="category-stat-item">
+            <div class="category-stat-icon" style="background-color: ${cat.categoryColor}20">
+                ${cat.categoryName?.charAt(0) || '📁'}
+            </div>
+            <div class="category-stat-info">
+                <div class="category-stat-name">${escapeHtml(cat.categoryName || 'Không tên')}</div>
+                <div class="category-stat-detail">${cat.completedCount}/${cat.totalCount} hoàn thành</div>
+            </div>
+            <span class="category-stat-rate">${cat.completionRate || 0}%</span>
+        </div>
+    `).join('');
 }
 
 // ==========================================
