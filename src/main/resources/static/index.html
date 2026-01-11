@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List App</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Auth Container (Login/Register) -->
+        <div id="auth-container" class="auth-container">
+            <!-- Login Form -->
+            <div id="login-form" class="auth-form active">
+                <div class="auth-header">
+                    <h1>📝 To-Do List</h1>
+                    <p>Đăng nhập để quản lý công việc của bạn</p>
+                </div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="login-username">Tên đăng nhập</label>
+                        <input type="text" id="login-username" placeholder="Nhập username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Mật khẩu</label>
+                        <input type="password" id="login-password" placeholder="Nhập password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
+                </form>
+                <p class="auth-switch">
+                    Chưa có tài khoản?
+                    <a href="#" onclick="showRegister()">Đăng ký ngay</a>
+                </p>
+            </div>
+
+            <!-- Register Form -->
+            <div id="register-form" class="auth-form">
+                <div class="auth-header">
+                    <h1>📝 Đăng ký</h1>
+                    <p>Tạo tài khoản mới</p>
+                </div>
+                <form onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label for="register-username">Tên đăng nhập</label>
+                        <input type="text" id="register-username" placeholder="Nhập username (3-50 ký tự)" required minlength="3" maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password">Mật khẩu</label>
+                        <input type="password" id="register-password" placeholder="Nhập password (tối thiểu 6 ký tự)" required minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label for="register-confirm">Xác nhận mật khẩu</label>
+                        <input type="password" id="register-confirm" placeholder="Nhập lại password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Đăng ký</button>
+                </form>
+                <p class="auth-switch">
+                    Đã có tài khoản?
+                    <a href="#" onclick="showLogin()">Đăng nhập</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Todo Container (After Login) -->
+        <div id="todo-container" class="todo-container hidden">
+            <!-- Header -->
+            <header class="todo-header">
+                <div class="header-left">
+                    <h1>📝 To-Do List</h1>
+                    <span id="welcome-text" class="welcome-text"></span>
+                </div>
+                <button class="btn btn-logout" onclick="handleLogout()">
+                    <span>🚪</span> Đăng xuất
+                </button>
+            </header>
+
+            <!-- Search Bar -->
+            <div class="search-bar">
+                <input type="text" id="search-input" placeholder="🔍 Tìm kiếm công việc..." onkeyup="handleSearch(event)">
+            </div>
+
+            <!-- Add Todo Form -->
+            <div class="add-todo-form">
+                <form onsubmit="handleAddTodo(event)">
+                    <div class="add-todo-row">
+                        <input type="text" id="todo-input" placeholder="Thêm công việc mới..." required maxlength="255">
+                        <button type="submit" class="btn btn-add">
+                            <span>➕</span> Thêm
+                        </button>
+                    </div>
+                    <div class="add-todo-options">
+                        <select id="todo-priority" class="select-priority">
+                            <option value="LOW">🟢 Thấp</option>
+                            <option value="MEDIUM" selected>🟡 Trung bình</option>
+                            <option value="HIGH">🔴 Cao</option>
+                        </select>
+                        <input type="date" id="todo-due-date" class="input-date">
+                        <select id="todo-category" class="select-category">
+                            <option value="">📁 Không có danh mục</option>
+                        </select>
+                        <button type="button" class="btn btn-category-manage" onclick="openCategoryModal()">⚙️</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Filter Buttons -->
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">
+                    Tất cả
+                </button>
+                <button class="filter-btn" data-filter="active" onclick="setFilter('active')">
+                    Chưa hoàn thành
+                </button>
+                <button class="filter-btn" data-filter="completed" onclick="setFilter('completed')">
+                    Đã hoàn thành
+                </button>
+                <button class="filter-btn" data-filter="today" onclick="setFilter('today')">
+                    Hôm nay
+                </button>
+                <button class="filter-btn" data-filter="overdue" onclick="setFilter('overdue')">
+                    Quá hạn
+                </button>
+                <button class="filter-btn" data-filter="upcoming" onclick="setFilter('upcoming')">
+                    Sắp tới
+                </button>
+            </div>
+
+            <!-- Category Filter -->
+            <div class="category-filter" id="category-filter">
+                <!-- Categories will be rendered here -->
+            </div>
+
+            <!-- Todo Stats -->
+            <div class="todo-stats">
+                <span id="todo-count">0 công việc</span>
+            </div>
+
+            <!-- Todo List -->
+            <ul id="todo-list" class="todo-list">
+                <!-- Todo items will be rendered here -->
+            </ul>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state hidden">
+                <span class="empty-icon">📋</span>
+                <p>Chưa có công việc nào</p>
+                <small>Thêm công việc mới để bắt đầu!</small>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loading" class="loading hidden">
+                <div class="spinner"></div>
+                <p>Đang tải...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Edit Modal -->
+    <div id="edit-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✏️ Chỉnh sửa công việc</h2>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <form onsubmit="handleUpdateTodo(event)">
+                <input type="hidden" id="edit-todo-id">
+                <div class="form-group">
+                    <label for="edit-todo-title">Tiêu đề</label>
+                    <input type="text" id="edit-todo-title" required maxlength="255">
+                </div>
+                <div class="form-group">
+                    <label for="edit-todo-description">Mô tả</label>
+                    <textarea id="edit-todo-description" rows="3" maxlength="1000" placeholder="Thêm mô tả..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-todo-priority">Độ ưu tiên</label>
+                        <select id="edit-todo-priority" class="select-priority">
+                            <option value="LOW">🟢 Thấp</option>
+                            <option value="MEDIUM">🟡 Trung bình</option>
+                            <option value="HIGH">🔴 Cao</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-todo-due-date">Ngày hết hạn</label>
+                        <input type="date" id="edit-todo-due-date" class="input-date">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit-todo-category">Danh mục</label>
+                    <select id="edit-todo-category" class="select-category">
+                        <option value="">📁 Không có danh mục</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Category Management Modal -->
+    <div id="category-modal" class="modal hidden">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📁 Quản lý danh mục</h2>
+                <button class="modal-close" onclick="closeCategoryModal()">&times;</button>
+            </div>
+            <div class="category-form">
+                <form onsubmit="handleAddCategory(event)">
+                    <div class="category-form-row">
+                        <input type="text" id="category-name" placeholder="Tên danh mục mới..." required maxlength="50">
+                        <input type="color" id="category-color" value="#6366f1" class="input-color">
+                        <select id="category-icon" class="select-icon">
+                            <option value="📁">📁</option>
+                            <option value="💼">💼</option>
+                            <option value="🏠">🏠</option>
+                            <option value="📚">📚</option>
+                            <option value="🏃">🏃</option>
+                            <option value="🛒">🛒</option>
+                            <option value="💰">💰</option>
+                            <option value="🎯">🎯</option>
+                            <option value="🎮">🎮</option>
+                            <option value="✈️">✈️</option>
+                        </select>
+                        <button type="submit" class="btn btn-add">➕</button>
+                    </div>
+                </form>
+            </div>
+            <ul id="category-list" class="category-list">
+                <!-- Categories will be rendered here -->
+            </ul>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
+
