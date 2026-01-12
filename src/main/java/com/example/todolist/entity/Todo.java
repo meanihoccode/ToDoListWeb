@@ -38,6 +38,13 @@ public class Todo {
     @Column(name = "due_date")
     private LocalDate dueDate;
 
+    // Reminder fields
+    @Column(name = "reminder_time")
+    private LocalDateTime reminderTime;
+
+    @Column(name = "reminder_sent")
+    private Boolean reminderSent = false;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

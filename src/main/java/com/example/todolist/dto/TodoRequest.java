@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * DTO cho request tạo/cập nhật Todo
@@ -29,5 +30,7 @@ public class TodoRequest {
     private LocalDate dueDate;
 
     private Long categoryId;
+
+    private LocalDateTime reminderTime; // Thời gian nhắc nhở
 }
 

@@ -260,7 +260,8 @@
                                 <option value="MEDIUM" selected>🟡 Trung bình</option>
                                 <option value="HIGH">🔴 Cao</option>
                             </select>
-                            <input type="date" id="todo-due-date" class="input-date">
+                            <input type="date" id="todo-due-date" class="input-date" title="Ngày hết hạn">
+                            <input type="datetime-local" id="todo-reminder" class="input-datetime" title="🔔 Nhắc nhở">
                             <select id="todo-category" class="select-category">
                                 <option value="">📁 Không có danh mục</option>
                             </select>
@@ -357,6 +358,13 @@
                     </div>
                 </div>
                 <div class="form-group">
+                    <label for="edit-todo-reminder">🔔 Nhắc nhở</label>
+                    <div class="reminder-input-group">
+                        <input type="datetime-local" id="edit-todo-reminder" class="input-datetime">
+                        <button type="button" class="btn btn-sm btn-clear-reminder" onclick="clearEditReminder()" title="Xóa nhắc nhở">✕</button>
+                    </div>
+                </div>
+                <div class="form-group">
                     <label for="edit-todo-category">Danh mục</label>
                     <select id="edit-todo-category" class="select-category">
                         <option value="">📁 Không có danh mục</option>
@@ -402,6 +410,25 @@
                 <!-- Categories will be rendered here -->
             </ul>
         </div>
+    </div>
+
+    <!-- Reminder Notification Modal -->
+    <div id="reminder-modal" class="modal hidden">
+        <div class="modal-content modal-reminder">
+            <div class="modal-header reminder-header">
+                <h2>🔔 Nhắc nhở!</h2>
+                <button class="modal-close" onclick="closeReminderModal()">&times;</button>
+            </div>
+            <div id="reminder-list" class="reminder-list">
+                <!-- Reminder items will be rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Reminder Badge (floating) -->
+    <div id="reminder-badge" class="reminder-badge hidden" onclick="showReminderModal()">
+        <span class="reminder-badge-icon">🔔</span>
+        <span id="reminder-count" class="reminder-badge-count">0</span>
     </div>
 
     <script src="js/app.js"></script>

@@ -206,6 +206,12 @@ public class TodoService {
         // Set due date
         todo.setDueDate(request.getDueDate());
 
+        // Set reminder
+        if (request.getReminderTime() != null) {
+            todo.setReminderTime(request.getReminderTime());
+            todo.setReminderSent(false);
+        }
+
         // Set category
         if (request.getCategoryId() != null) {
             Category category = categoryService.getCategoryEntityById(request.getCategoryId());
@@ -249,6 +255,12 @@ public class TodoService {
             todo.setCategory(category);
         }
 
+        // Update reminder - cho phép null để xóa reminder
+        todo.setReminderTime(request.getReminderTime());
+        if (request.getReminderTime() != null) {
+            todo.setReminderSent(false); // Reset trạng thái khi đặt reminder mới
+        }
+
         Todo updatedTodo = todoRepository.save(todo);
         return convertToResponse(updatedTodo);
     }
@@ -277,6 +289,63 @@ public class TodoService {
                 .orElseThrow(() -> new RuntimeException("Todo không tồn tại hoặc bạn không có quyền!"));
 
         todoRepository.delete(todo);
+    }
+
+    /**
+     * Lấy danh sách todo có reminder đến hạn (chưa được gửi thông báo)
+     */
+    public List<TodoResponse> getDueReminders() {
+        User currentUser = getCurrentUser();
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+
+        return todoRepository.findDueReminders(currentUser, now)
+                .stream()
+                .map(this::convertToResponse)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Đánh dấu reminder đã được gửi
+     */
+    public TodoResponse markReminderSent(Long id) {
+        User currentUser = getCurrentUser();
+
+        Todo todo = todoRepository.findByIdAndUser(id, currentUser)
+                .orElseThrow(() -> new RuntimeException("Todo không tồn tại hoặc bạn không có quyền!"));
+
+        todo.setReminderSent(true);
+        Todo updatedTodo = todoRepository.save(todo);
+        return convertToResponse(updatedTodo);
+    }
+
+    /**
+     * Snooze reminder - đặt lại thời gian nhắc nhở sau X phút
+     */
+    public TodoResponse snoozeReminder(Long id, int minutes) {
+        User currentUser = getCurrentUser();
+
+        Todo todo = todoRepository.findByIdAndUser(id, currentUser)
+                .orElseThrow(() -> new RuntimeException("Todo không tồn tại hoặc bạn không có quyền!"));
+
+        todo.setReminderTime(java.time.LocalDateTime.now().plusMinutes(minutes));
+        todo.setReminderSent(false);
+        Todo updatedTodo = todoRepository.save(todo);
+        return convertToResponse(updatedTodo);
+    }
+
+    /**
+     * Xóa reminder khỏi todo
+     */
+    public TodoResponse clearReminder(Long id) {
+        User currentUser = getCurrentUser();
+
+        Todo todo = todoRepository.findByIdAndUser(id, currentUser)
+                .orElseThrow(() -> new RuntimeException("Todo không tồn tại hoặc bạn không có quyền!"));
+
+        todo.setReminderTime(null);
+        todo.setReminderSent(false);
+        Todo updatedTodo = todoRepository.save(todo);
+        return convertToResponse(updatedTodo);
     }
 }
 

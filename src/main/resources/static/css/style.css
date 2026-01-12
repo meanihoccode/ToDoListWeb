@@ -377,7 +377,8 @@ body {
 
 .select-priority,
 .select-category,
-.input-date {
+.input-date,
+.input-datetime {
     padding: 10px 14px;
     border: 2px solid var(--border-color);
     border-radius: var(--radius-sm);
@@ -390,9 +391,18 @@ body {
 
 .select-priority:focus,
 .select-category:focus,
-.input-date:focus {
+.input-date:focus,
+.input-datetime:focus {
     outline: none;
     border-color: var(--primary-color);
+}
+
+.input-datetime {
+    min-width: 180px;
+}
+
+.input-datetime::placeholder {
+    color: var(--text-muted);
 }
 
 .select-category {
@@ -1077,7 +1087,7 @@ textarea:focus {
 }
 
 .stat-value {
-    font-size: 2rem;
+    font-size: 1.5rem;
     font-weight: 700;
     color: var(--text-color);
 }
@@ -1626,3 +1636,210 @@ textarea:focus {
     }
 }
 
+/* ==========================================
+   Reminder Styles
+   ========================================== */
+
+/* Reminder Badge - Floating */
+.reminder-badge {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, var(--warning-color), #f97316);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-lg);
+    transition: var(--transition);
+    z-index: 1000;
+    animation: pulse 2s infinite;
+}
+
+.reminder-badge:hover {
+    transform: scale(1.1);
+    box-shadow: var(--shadow-xl);
+}
+
+.reminder-badge.hidden {
+    display: none;
+}
+
+.reminder-badge-icon {
+    font-size: 1.5rem;
+}
+
+.reminder-badge-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: var(--danger-color);
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 700;
+    min-width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 15px rgba(245, 158, 11, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+    }
+}
+
+/* Reminder Modal */
+.modal-reminder {
+    max-width: 500px;
+}
+
+.reminder-header {
+    background: linear-gradient(135deg, var(--warning-color), #f97316);
+    margin: -32px -32px 24px -32px;
+    padding: 24px 32px;
+    border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.reminder-header h2 {
+    color: white;
+    margin: 0;
+}
+
+.reminder-header .modal-close {
+    color: white;
+}
+
+.reminder-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.reminder-item {
+    background: var(--bg-color);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-bottom: 12px;
+    border-left: 4px solid var(--warning-color);
+}
+
+.reminder-item:last-child {
+    margin-bottom: 0;
+}
+
+.reminder-item-content h4 {
+    font-size: 1rem;
+    margin-bottom: 8px;
+    color: var(--text-color);
+}
+
+.reminder-item-time {
+    font-size: 0.85rem;
+    color: var(--warning-color);
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.reminder-item-due {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.reminder-item-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.reminder-item-actions .btn {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+}
+
+.btn-complete {
+    background: var(--success-color);
+    color: white;
+    border: none;
+}
+
+.btn-complete:hover {
+    background: #059669;
+}
+
+.btn-snooze {
+    background: var(--primary-light);
+    color: var(--primary-color);
+    border: none;
+}
+
+.btn-snooze:hover {
+    background: var(--primary-color);
+    color: white;
+}
+
+.btn-dismiss {
+    background: var(--danger-light);
+    color: var(--danger-color);
+    border: none;
+}
+
+.btn-dismiss:hover {
+    background: var(--danger-color);
+    color: white;
+}
+
+/* Reminder badge on todo item */
+.todo-reminder-badge {
+    font-size: 0.9rem;
+    margin-left: 8px;
+    cursor: help;
+}
+
+.todo-reminder-badge.reminder-due {
+    animation: bellRing 0.5s ease-in-out infinite;
+}
+
+@keyframes bellRing {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(15deg); }
+    75% { transform: rotate(-15deg); }
+}
+
+/* Reminder input group in edit modal */
+.reminder-input-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.reminder-input-group .input-datetime {
+    flex: 1;
+}
+
+.btn-clear-reminder {
+    padding: 8px 12px;
+    background: var(--danger-light);
+    color: var(--danger-color);
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.btn-clear-reminder:hover {
+    background: var(--danger-color);
+    color: white;
+}

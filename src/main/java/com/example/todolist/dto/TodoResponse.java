@@ -1,5 +1,6 @@
 package com.example.todolist.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -22,7 +23,17 @@ public class TodoResponse {
     private LocalDate dueDate;
     private boolean overdue;
     private CategoryResponse category;
+
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    private LocalDateTime reminderTime;
+    private Boolean reminderSent;
+    private boolean hasReminder;
+    private boolean reminderDue; // true nếu đến giờ nhắc nhở
+
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
+
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime updatedAt;
 }
 

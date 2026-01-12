@@ -280,6 +280,7 @@ async function handleAddTodo(event) {
     const priority = document.getElementById('todo-priority').value;
     const dueDate = document.getElementById('todo-due-date').value;
     const categoryId = document.getElementById('todo-category').value;
+    const reminderTime = document.getElementById('todo-reminder')?.value || '';
 
     if (!title) {
         showToast('Vui lòng nhập tiêu đề công việc!', 'error');
@@ -290,7 +291,8 @@ async function handleAddTodo(event) {
         title,
         priority,
         dueDate: dueDate || null,
-        categoryId: categoryId ? parseInt(categoryId) : null
+        categoryId: categoryId ? parseInt(categoryId) : null,
+        reminderTime: reminderTime || null
     };
 
     const response = await apiRequest('/todos', {
@@ -301,6 +303,9 @@ async function handleAddTodo(event) {
     if (response && response.ok) {
         input.value = '';
         document.getElementById('todo-due-date').value = '';
+        if (document.getElementById('todo-reminder')) {
+            document.getElementById('todo-reminder').value = '';
+        }
         showToast('Thêm công việc thành công!', 'success');
         loadTodos();
     } else if (response) {
@@ -327,18 +332,95 @@ async function toggleComplete(id) {
 /**
  * Mở modal chỉnh sửa
  */
-function openEditModal(id, title, description, priority, dueDate, categoryId) {
+function openEditModal(id, title, description, priority, dueDate, categoryId, reminderTime) {
     document.getElementById('edit-todo-id').value = id;
     document.getElementById('edit-todo-title').value = title;
     document.getElementById('edit-todo-description').value = description || '';
     document.getElementById('edit-todo-priority').value = priority || 'MEDIUM';
     document.getElementById('edit-todo-due-date').value = dueDate || '';
     document.getElementById('edit-todo-category').value = categoryId || '';
+
+    // Set reminder time
+    const reminderInput = document.getElementById('edit-todo-reminder');
+    if (reminderInput) {
+        reminderInput.value = formatReminderForInput(reminderTime);
+    }
+
     document.getElementById('edit-modal').classList.remove('hidden');
     document.getElementById('edit-todo-title').focus();
 
     // Update category select in edit modal
     updateCategorySelect('edit-todo-category');
+}
+
+/**
+ * Format reminderTime để hiển thị trong input datetime-local
+ */
+function formatReminderForInput(reminderTime) {
+    console.log('formatReminderForInput raw input:', reminderTime);
+
+    if (!reminderTime || reminderTime === 'null' || reminderTime === 'undefined' || reminderTime === '') {
+        return '';
+    }
+
+    try {
+        // Decode URI nếu cần
+        let decoded = reminderTime;
+        if (typeof reminderTime === 'string' && reminderTime.includes('%')) {
+            decoded = decodeURIComponent(reminderTime);
+        }
+
+        // Parse JSON nếu là JSON string
+        let parsed = decoded;
+        if (typeof decoded === 'string' && (decoded.startsWith('"') || decoded.startsWith('[') || decoded.startsWith('{'))) {
+            try {
+                parsed = JSON.parse(decoded);
+            } catch(e) {
+                // Không phải JSON, giữ nguyên
+            }
+        }
+
+        console.log('formatReminderForInput parsed:', parsed, typeof parsed);
+
+        let result = '';
+
+        // Nếu là string ISO format (2026-01-13T10:30:00)
+        if (typeof parsed === 'string' && parsed.includes('T')) {
+            result = parsed.substring(0, 16);
+        }
+        // Nếu là array [year,month,day,hour,minute]
+        else if (Array.isArray(parsed) && parsed.length >= 5) {
+            const [year, month, day, hour, minute] = parsed;
+            result = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+        }
+        // Nếu là object có các thuộc tính
+        else if (typeof parsed === 'object' && parsed !== null) {
+            if (parsed.year) {
+                const year = parsed.year;
+                const month = parsed.monthValue || parsed.month;
+                const day = parsed.dayOfMonth || parsed.day;
+                const hour = parsed.hour || 0;
+                const minute = parsed.minute || 0;
+                result = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+            }
+        }
+
+        console.log('formatReminderForInput result:', result);
+        return result;
+    } catch (e) {
+        console.error('formatReminderForInput error:', e);
+        return '';
+    }
+}
+
+/**
+ * Xóa reminder trong edit modal
+ */
+function clearEditReminder() {
+    const reminderInput = document.getElementById('edit-todo-reminder');
+    if (reminderInput) {
+        reminderInput.value = '';
+    }
 }
 
 /**
@@ -349,6 +431,8 @@ function closeEditModal() {
     document.getElementById('edit-todo-id').value = '';
     document.getElementById('edit-todo-title').value = '';
     document.getElementById('edit-todo-description').value = '';
+    const reminderInput = document.getElementById('edit-todo-reminder');
+    if (reminderInput) reminderInput.value = '';
 }
 
 /**
@@ -363,6 +447,7 @@ async function handleUpdateTodo(event) {
     const priority = document.getElementById('edit-todo-priority').value;
     const dueDate = document.getElementById('edit-todo-due-date').value;
     const categoryId = document.getElementById('edit-todo-category').value;
+    const reminderTime = document.getElementById('edit-todo-reminder')?.value || '';
 
     if (!title) {
         showToast('Tiêu đề không được để trống!', 'error');
@@ -374,7 +459,8 @@ async function handleUpdateTodo(event) {
         description: description || null,
         priority,
         dueDate: dueDate || null,
-        categoryId: categoryId ? parseInt(categoryId) : null
+        categoryId: categoryId ? parseInt(categoryId) : null,
+        reminderTime: reminderTime || null
     };
 
     const response = await apiRequest(`/todos/${id}`, {
@@ -475,6 +561,10 @@ function renderTodos(todos) {
         const dueDateHtml = todo.dueDate ? `<span class="todo-due-date ${todo.overdue ? 'overdue' : ''}">${formatDate(todo.dueDate)}</span>` : '';
         const categoryHtml = todo.category ? `<span class="todo-category-tag" style="background-color: ${todo.category.color}20; color: ${todo.category.color}">${todo.category.icon} ${todo.category.name}</span>` : '';
         const descriptionHtml = todo.description ? `<p class="todo-description">${escapeHtml(todo.description)}</p>` : '';
+        const reminderHtml = todo.hasReminder ? `<span class="todo-reminder-badge ${todo.reminderDue ? 'reminder-due' : ''}" title="🔔 Nhắc: ${formatDateTime(todo.reminderTime)}">🔔</span>` : '';
+
+        // Escape reminderTime để truyền qua onclick - dùng JSON string nếu có
+        const reminderTimeForEdit = todo.reminderTime ? encodeURIComponent(JSON.stringify(todo.reminderTime)) : '';
 
         return `
         <li class="todo-item ${todo.completed ? 'completed' : ''} ${todo.overdue ? 'overdue-item' : ''} ${priorityClass}" data-id="${todo.id}">
@@ -482,6 +572,7 @@ function renderTodos(todos) {
             <div class="todo-content">
                 <div class="todo-header-row">
                     <span class="todo-title">${escapeHtml(todo.title)}</span>
+                    ${reminderHtml}
                     <span class="todo-priority-badge ${priorityClass}">${priorityIcon}</span>
                 </div>
                 ${descriptionHtml}
@@ -491,7 +582,7 @@ function renderTodos(todos) {
                 </div>
             </div>
             <div class="todo-actions">
-                <button class="todo-action-btn edit" onclick="openEditModal(${todo.id}, '${escapeHtml(todo.title).replace(/'/g, "\\'")}', '${escapeHtml(todo.description || '').replace(/'/g, "\\'")}', '${todo.priority}', '${todo.dueDate || ''}', '${todo.category?.id || ''}')">
+                <button class="todo-action-btn edit" onclick="openEditModal(${todo.id}, '${escapeHtml(todo.title).replace(/'/g, "\\'")}', '${escapeHtml(todo.description || '').replace(/'/g, "\\'")}', '${todo.priority}', '${todo.dueDate || ''}', '${todo.category?.id || ''}', '${reminderTimeForEdit}')">
                     ✏️
                 </button>
                 <button class="todo-action-btn delete" onclick="deleteTodo(${todo.id})">
@@ -530,6 +621,31 @@ function formatDate(dateStr) {
     }
 
     return `📅 ${date.toLocaleDateString('vi-VN')}`;
+}
+
+/**
+ * Format datetime cho hiển thị
+ */
+function formatDateTime(dateTimeInput) {
+    if (!dateTimeInput) return '';
+    try {
+        let date;
+        if (Array.isArray(dateTimeInput) && dateTimeInput.length >= 5) {
+            const [year, month, day, hour, minute] = dateTimeInput;
+            date = new Date(year, month - 1, day, hour, minute);
+        } else if (typeof dateTimeInput === 'string') {
+            date = new Date(dateTimeInput);
+        } else {
+            return '';
+        }
+        if (isNaN(date.getTime())) return '';
+        return date.toLocaleString('vi-VN', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+    } catch (e) {
+        return '';
+    }
 }
 
 /**
@@ -988,6 +1104,7 @@ document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
         closeEditModal();
         closeCategoryModal();
+        closeReminderModal();
     }
 });
 
@@ -1001,8 +1118,189 @@ document.addEventListener('keydown', function(e) {
 function initApp() {
     if (isAuthenticated()) {
         showTodoContainer();
+        startReminderChecker();
+        requestNotificationPermission();
     } else {
         showAuthContainer();
+        stopReminderChecker();
+    }
+}
+
+// ==========================================
+// Reminder Functions
+// ==========================================
+
+let reminderCheckInterval = null;
+let dueReminders = [];
+
+/**
+ * Kiểm tra và hiển thị reminders đến hạn
+ */
+async function checkDueReminders() {
+    if (!isAuthenticated()) return;
+    try {
+        const response = await apiRequest('/todos/reminders/due');
+        if (response && response.ok) {
+            const newReminders = await response.json();
+            if (newReminders.length > 0 && newReminders.length !== dueReminders.length) {
+                dueReminders = newReminders;
+                updateReminderBadge();
+                showReminderNotification();
+            } else {
+                dueReminders = newReminders;
+                updateReminderBadge();
+            }
+        }
+    } catch (error) {
+        console.error('Error checking reminders:', error);
+    }
+}
+
+/**
+ * Cập nhật badge số lượng reminder
+ */
+function updateReminderBadge() {
+    const badge = document.getElementById('reminder-badge');
+    const countEl = document.getElementById('reminder-count');
+    if (badge && countEl) {
+        if (dueReminders.length > 0) {
+            badge.classList.remove('hidden');
+            countEl.textContent = dueReminders.length;
+        } else {
+            badge.classList.add('hidden');
+        }
+    }
+}
+
+/**
+ * Phát âm thanh nhắc nhở
+ */
+function playReminderSound() {
+    try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const playBeep = (time, frequency, duration) => {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine';
+            gainNode.gain.setValueAtTime(0.3, time);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, time + duration);
+            oscillator.start(time);
+            oscillator.stop(time + duration);
+        };
+        const now = audioContext.currentTime;
+        playBeep(now, 800, 0.15);
+        playBeep(now + 0.2, 800, 0.15);
+        playBeep(now + 0.4, 1000, 0.25);
+    } catch (e) {
+        console.log('Không thể phát âm thanh:', e);
+    }
+}
+
+/**
+ * Hiển thị browser notification
+ */
+function showReminderNotification() {
+    if (dueReminders.length === 0) return;
+
+    // Phát âm thanh
+    playReminderSound();
+
+    // Browser notification
+    if ('Notification' in window && Notification.permission === 'granted') {
+        const reminder = dueReminders[0];
+        new Notification('🔔 Nhắc nhở công việc', {
+            body: reminder.title,
+            icon: '📝',
+            tag: 'todo-reminder-' + reminder.id
+        });
+    }
+    showReminderModal();
+}
+
+/**
+ * Hiển thị modal reminder
+ */
+function showReminderModal() {
+    if (dueReminders.length === 0) {
+        showToast('Không có nhắc nhở nào!', 'info');
+        return;
+    }
+    const reminderList = document.getElementById('reminder-list');
+    if (!reminderList) return;
+
+    reminderList.innerHTML = dueReminders.map(todo => `
+        <div class="reminder-item" data-id="${todo.id}">
+            <div class="reminder-item-content">
+                <h4>${escapeHtml(todo.title)}</h4>
+                <p class="reminder-item-time">⏰ ${formatDateTime(todo.reminderTime)}</p>
+                ${todo.dueDate ? `<p class="reminder-item-due">📅 Hạn: ${formatDate(todo.dueDate)}</p>` : ''}
+            </div>
+            <div class="reminder-item-actions">
+                <button class="btn btn-sm btn-complete" onclick="completeFromReminder(${todo.id})">✅</button>
+                <button class="btn btn-sm btn-snooze" onclick="snoozeReminder(${todo.id}, 10)">⏰10p</button>
+                <button class="btn btn-sm btn-snooze" onclick="snoozeReminder(${todo.id}, 30)">⏰30p</button>
+                <button class="btn btn-sm btn-snooze" onclick="snoozeReminder(${todo.id}, 60)">⏰1h</button>
+                <button class="btn btn-sm btn-dismiss" onclick="dismissReminder(${todo.id})">✕</button>
+            </div>
+        </div>
+    `).join('');
+
+    document.getElementById('reminder-modal').classList.remove('hidden');
+}
+
+function closeReminderModal() {
+    const modal = document.getElementById('reminder-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+async function completeFromReminder(id) {
+    await toggleComplete(id);
+    await dismissReminder(id);
+}
+
+async function snoozeReminder(id, minutes) {
+    const response = await apiRequest(`/todos/${id}/reminder/snooze?minutes=${minutes}`, { method: 'PATCH' });
+    if (response && response.ok) {
+        showToast(`Sẽ nhắc lại sau ${minutes} phút!`, 'success');
+        dueReminders = dueReminders.filter(r => r.id !== id);
+        updateReminderBadge();
+        if (dueReminders.length === 0) closeReminderModal();
+        else showReminderModal();
+    }
+}
+
+async function dismissReminder(id) {
+    const response = await apiRequest(`/todos/${id}/reminder/sent`, { method: 'PATCH' });
+    if (response && response.ok) {
+        dueReminders = dueReminders.filter(r => r.id !== id);
+        updateReminderBadge();
+        if (dueReminders.length === 0) closeReminderModal();
+        else showReminderModal();
+        loadTodos();
+    }
+}
+
+function startReminderChecker() {
+    console.log('Starting reminder checker...');
+    setTimeout(checkDueReminders, 1000);
+    if (reminderCheckInterval) clearInterval(reminderCheckInterval);
+    // Check mỗi 15 giây
+    reminderCheckInterval = setInterval(checkDueReminders, 15000);
+}
+
+function stopReminderChecker() {
+    if (reminderCheckInterval) {
+        clearInterval(reminderCheckInterval);
+        reminderCheckInterval = null;
+    }
+}
+
+function requestNotificationPermission() {
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
     }
 }
 

@@ -140,5 +140,66 @@ public class TodoController {
                     .body(MessageResponse.error(e.getMessage()));
         }
     }
+
+    // ==========================================
+    // Reminder APIs
+    // ==========================================
+
+    /**
+     * Lấy danh sách reminders đến hạn
+     * GET /api/todos/reminders/due
+     */
+    @GetMapping("/reminders/due")
+    public ResponseEntity<List<TodoResponse>> getDueReminders() {
+        List<TodoResponse> reminders = todoService.getDueReminders();
+        return ResponseEntity.ok(reminders);
+    }
+
+    /**
+     * Đánh dấu reminder đã được gửi/xem
+     * PATCH /api/todos/{id}/reminder/sent
+     */
+    @PatchMapping("/{id}/reminder/sent")
+    public ResponseEntity<?> markReminderSent(@PathVariable Long id) {
+        try {
+            TodoResponse response = todoService.markReminderSent(id);
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(MessageResponse.error(e.getMessage()));
+        }
+    }
+
+    /**
+     * Snooze reminder - nhắc lại sau X phút
+     * PATCH /api/todos/{id}/reminder/snooze?minutes=10
+     */
+    @PatchMapping("/{id}/reminder/snooze")
+    public ResponseEntity<?> snoozeReminder(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "10") int minutes) {
+        try {
+            TodoResponse response = todoService.snoozeReminder(id, minutes);
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(MessageResponse.error(e.getMessage()));
+        }
+    }
+
+    /**
+     * Xóa reminder khỏi todo
+     * DELETE /api/todos/{id}/reminder
+     */
+    @DeleteMapping("/{id}/reminder")
+    public ResponseEntity<?> clearReminder(@PathVariable Long id) {
+        try {
+            TodoResponse response = todoService.clearReminder(id);
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(MessageResponse.error(e.getMessage()));
+        }
+    }
 }
 

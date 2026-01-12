@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS todos (
     completed BOOLEAN DEFAULT FALSE,
     priority ENUM('LOW', 'MEDIUM', 'HIGH') DEFAULT 'MEDIUM',
     due_date DATE,
+    reminder_time DATETIME NULL,
+    reminder_sent BOOLEAN DEFAULT FALSE,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     user_id BIGINT NOT NULL,
@@ -55,6 +57,7 @@ CREATE TABLE IF NOT EXISTS todos (
     INDEX idx_user_completed (user_id, completed),
     INDEX idx_user_priority (user_id, priority),
     INDEX idx_user_due_date (user_id, due_date),
+    INDEX idx_user_reminder (user_id, reminder_time, reminder_sent),
     INDEX idx_category_id (category_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -69,5 +72,12 @@ CREATE TABLE IF NOT EXISTS todos (
 -- ALTER TABLE todos ADD INDEX idx_user_priority (user_id, priority);
 -- ALTER TABLE todos ADD INDEX idx_user_due_date (user_id, due_date);
 -- ALTER TABLE todos ADD INDEX idx_category_id (category_id);
+
+-- ==========================================
+-- Thêm cột reminder (chạy nếu đã có bảng todos)
+-- ==========================================
+-- ALTER TABLE todos ADD COLUMN reminder_time DATETIME NULL AFTER due_date;
+-- ALTER TABLE todos ADD COLUMN reminder_sent BOOLEAN DEFAULT FALSE AFTER reminder_time;
+-- ALTER TABLE todos ADD INDEX idx_user_reminder (user_id, reminder_time, reminder_sent);
 
 

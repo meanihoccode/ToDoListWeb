@@ -102,5 +102,28 @@ public interface TodoRepository extends JpaRepository<Todo, Long> {
     long countTodayCreated(@Param("user") User user,
                            @Param("startOfDay") java.time.LocalDateTime startOfDay,
                            @Param("endOfDay") java.time.LocalDateTime endOfDay);
+
+    // ==========================================
+    // Reminder Queries
+    // ==========================================
+
+    // Lấy danh sách todo có reminder đến hạn (chưa gửi thông báo, chưa hoàn thành)
+    @Query("SELECT t FROM Todo t WHERE t.user = :user AND t.completed = false " +
+           "AND t.reminderTime IS NOT NULL AND t.reminderTime <= :now " +
+           "AND (t.reminderSent IS NULL OR t.reminderSent = false) " +
+           "ORDER BY t.reminderTime ASC")
+    List<Todo> findDueReminders(@Param("user") User user, @Param("now") java.time.LocalDateTime now);
+
+    // Lấy danh sách todo có reminder trong tương lai
+    @Query("SELECT t FROM Todo t WHERE t.user = :user AND t.completed = false " +
+           "AND t.reminderTime IS NOT NULL AND t.reminderTime > :now " +
+           "ORDER BY t.reminderTime ASC")
+    List<Todo> findUpcomingReminders(@Param("user") User user, @Param("now") java.time.LocalDateTime now);
+
+    // Đếm số reminder đến hạn
+    @Query("SELECT COUNT(t) FROM Todo t WHERE t.user = :user AND t.completed = false " +
+           "AND t.reminderTime IS NOT NULL AND t.reminderTime <= :now " +
+           "AND (t.reminderSent IS NULL OR t.reminderSent = false)")
+    long countDueReminders(@Param("user") User user, @Param("now") java.time.LocalDateTime now);
 }
 
